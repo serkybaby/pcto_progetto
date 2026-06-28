@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoFusion</title>
+  <meta name="description" content="A geographic inference game.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            // Using a sophisticated, restrained zinc palette
+            zinc: {
+              50: '#fafafa',
+              100: '#f4f4f5',
+              200: '#e4e4e7',
+              300: '#d4d4d8',
+              400: '#a1a1aa',
+              500: '#71717a',
+              600: '#52525b',
+              700: '#3f3f46',
+              800: '#27272a',
+              900: '#18181b',
+              950: '#09090b',
+            },
+            accent: {
+              DEFAULT: '#3b82f6', // A clean, professional blue
+              hover: '#2563eb'
+            }
+          },
+          fontFamily: { 
+            'sans': ['Inter', 'sans-serif'],
+            'mono': ['JetBrains Mono', 'Menlo', 'monospace']
+          },
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans min-h-screen overflow-x-hidden antialiased selection:bg-accent selection:text-white">
+
+  <!-- ============ WELCOME SCREEN ============ -->
+  <div id="welcome-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950 overflow-hidden">
+    <!-- Flat Map Background -->
+    <svg id="welcome-map-svg" class="absolute inset-0 w-full h-full opacity-10 pointer-events-none"></svg>
+    <div class="absolute inset-0 bg-gradient-to-b from-zinc-950/40 via-zinc-950/80 to-zinc-950"></div>
+    
+    <div class="relative z-10 text-center px-6 max-w-md mx-auto flex flex-col items-center">
+      <svg class="w-12 h-12 text-zinc-100 mb-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        <path d="M2 12h20"></path>
+      </svg>
+      <h1 class="text-3xl font-semibold mb-3 tracking-tight text-zinc-50">GeoFusion</h1>
+      <p class="text-zinc-400 mb-8 leading-relaxed">Sfida di deduzione geografica. Individua la nazione target usando distanza, direzione e confini.</p>
+      
+      <button id="btn-start" class="w-full sm:w-auto px-8 py-3 bg-zinc-100 text-zinc-900 rounded-md font-medium hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+        Caricamento mappa...
+      </button>
+      
+      <div class="mt-12 pt-8 border-t border-zinc-900 flex justify-center gap-6 text-sm text-zinc-500">
+        <span>Globle</span>
+        <span>Capitals</span>
+        <span>Neighborle</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ GAME SCREEN ============ -->
+  <div id="game-screen" class="hidden flex flex-col min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-900">
+      <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <span class="text-lg font-semibold tracking-tight text-zinc-50">GeoFusion</span>
+          <span id="phase-badge" class="px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-900 text-zinc-300 border border-zinc-800">
+            Fase 1: Nazione
+          </span>
+        </div>
+        <div class="flex items-center gap-6">
+          <div id="attempts-display" class="flex items-center gap-1.5 text-sm">
+            <span class="text-zinc-500">Tentativi</span>
+            <span id="attempts-count" class="font-medium text-zinc-100">0</span>
+            <span class="text-zinc-600">/</span>
+            <span id="attempts-max" class="text-zinc-500">10</span>
+          </div>
+          <button id="btn-hint" class="text-sm text-zinc-400 hover:text-zinc-100 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+            Mostra indizio
+          </button>
+          <button id="btn-new-game" class="text-sm font-medium text-accent hover:text-accent-hover transition-colors">
+            Riavvia
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hint Banner -->
+    <div id="hint-banner" class="hidden max-w-5xl mx-auto px-6 mt-4 w-full">
+      <div class="px-4 py-3 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm">
+        <span class="font-medium text-zinc-500 mr-2">Indizio:</span>
+        <span id="hint-text"></span>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl mx-auto w-full px-6 py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+
+        <!-- Globe Column -->
+        <div class="flex flex-col lg:sticky lg:top-20 lg:self-start">
+          <div id="globe-container" class="globe-wrapper relative w-full aspect-square bg-zinc-950 border border-zinc-900 rounded-lg overflow-hidden">
+            <div id="globe-loading" class="absolute inset-0 flex items-center justify-center z-10 bg-zinc-950">
+              <span class="text-sm text-zinc-500">Inizializzazione rendering...</span>
+            </div>
+            <div id="globe-tooltip" class="absolute hidden z-50 px-2 py-1 bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs rounded pointer-events-none shadow-lg"></div>
+            <svg id="globe-svg"></svg>
+          </div>
+          <p class="text-xs text-zinc-600 mt-4 text-center">Trascina per ruotare, scorri per zoomare</p>
+        </div>
+
+        <!-- Guess Column -->
+        <div class="flex flex-col gap-6 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
+          <!-- Search Input -->
+          <div class="relative" id="search-wrapper">
+            <div class="relative flex items-center">
+              <svg class="absolute left-4 w-4 h-4 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="guess-input"
+                class="w-full pl-11 pr-24 py-3.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700 focus:bg-zinc-800/50 transition-colors text-sm"
+                placeholder="Cerca una nazione..." autocomplete="off">
+              <button id="btn-guess"
+                class="absolute right-2 px-4 py-1.5 rounded bg-zinc-800 text-zinc-100 text-sm font-medium hover:bg-zinc-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                Inserisci
+              </button>
+            </div>
+            <div id="autocomplete-list" class="hidden absolute z-30 w-full mt-2 max-h-60 overflow-y-auto rounded-md bg-zinc-900 border border-zinc-800 shadow-xl shadow-black/50"></div>
+          </div>
+
+          <!-- Guesses Table -->
+          <div class="flex-1 rounded-md border border-zinc-900 overflow-hidden bg-zinc-950">
+            <div class="overflow-x-auto" id="guesses-scroll">
+              <table class="w-full text-sm text-left">
+                <thead class="sticky top-0 bg-zinc-950/95 backdrop-blur z-10 border-b border-zinc-900">
+                  <tr class="text-xs text-zinc-500 font-medium">
+                    <th class="px-4 py-3 font-normal w-12">#</th>
+                    <th class="px-4 py-3 font-normal">Nazione</th>
+                    <th class="px-4 py-3 font-normal text-right">Distanza</th>
+                    <th class="px-4 py-3 font-normal text-center">Dir</th>
+                    <th class="px-4 py-3 font-normal text-center">Confine</th>
+                    <th class="px-4 py-3 font-normal text-center">Cont.</th>
+                  </tr>
+                </thead>
+                <tbody id="guesses-body" class="divide-y divide-zinc-900"></tbody>
+              </table>
+              <div id="empty-guesses" class="py-16 text-center text-zinc-600 text-sm">
+                Nessun tentativo.
+              </div>
+            </div>
+          </div>
+          
+          <!-- Phase 2: Capital Inline -->
+          <div id="capital-inline" class="hidden rounded-md border border-zinc-900 bg-zinc-950 p-6 flex-col gap-4">
+             <div class="inline-flex items-center self-start gap-2 px-2.5 py-1 rounded-md bg-zinc-900 text-zinc-300 text-xs font-medium border border-zinc-800 mb-2">
+               Fase 2: Capitale
+             </div>
+             <div class="mb-4 flex items-start justify-between">
+               <div>
+                 <h3 class="text-xl font-medium text-zinc-100">Capitale di <span id="capital-country-name"></span></h3>
+                 <p class="text-sm text-zinc-400 mt-1">Tentativi: <span id="capital-attempts">0</span>/5</p>
+               </div>
+               <button id="btn-capital-hint" class="text-sm text-zinc-400 hover:text-zinc-100 transition-colors disabled:opacity-30">
+                 Mostra indizio
+               </button>
+             </div>
+             
+             <div id="capital-hint-banner" class="hidden px-4 py-3 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm mb-4">
+                <span class="font-medium text-zinc-500 mr-2">Indizio:</span>
+                <span id="capital-hint-text"></span>
+             </div>
+             
+             <!-- Search Input -->
+             <div class="relative mb-4" id="capital-search-wrapper">
+               <input type="text" id="capital-input"
+                 class="w-full px-4 py-3 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700 transition-colors text-sm"
+                 placeholder="Cerca una capitale..." autocomplete="off">
+               <button id="btn-capital-guess"
+                 class="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded bg-zinc-100 text-zinc-900 text-sm font-medium hover:bg-white transition-colors disabled:opacity-40"
+                 disabled>
+                 Inserisci
+               </button>
+               <div id="capital-autocomplete" class="hidden absolute z-30 w-full mt-2 max-h-48 overflow-y-auto rounded-md bg-zinc-900 border border-zinc-800 shadow-xl shadow-black/50"></div>
+             </div>
+             <div id="capital-guesses-list" class="space-y-2"></div>
+          </div>
+          
+          <!-- Phase 3: Neighbor Inline -->
+          <div id="neighbor-inline" class="hidden rounded-md border border-zinc-900 bg-zinc-950 p-6 flex-col gap-4">
+             <div class="inline-flex items-center self-start gap-2 px-2.5 py-1 rounded-md bg-zinc-900 text-zinc-300 text-xs font-medium border border-zinc-800 mb-2">
+               Fase 3: Confini
+             </div>
+             <div class="mb-4 flex items-start justify-between">
+               <div>
+                 <h3 id="neighbor-title" class="text-xl font-medium text-zinc-100">Confini di <span id="neighbor-country-name"></span></h3>
+                 <p class="text-sm text-zinc-400 mt-1">Tentativi rimasti: <span id="neighbor-attempts-left" class="text-zinc-100 font-medium">0</span></p>
+               </div>
+               <button id="btn-neighbor-hint" class="text-sm text-zinc-400 hover:text-zinc-100 transition-colors disabled:opacity-30">
+                 Mostra indizio
+               </button>
+             </div>
+             
+             <div id="neighbor-hint-banner" class="hidden px-4 py-3 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm mb-4">
+                <span class="font-medium text-zinc-500 mr-2">Indizio:</span>
+                <span id="neighbor-hint-text"></span>
+             </div>
+             
+             <div class="relative mb-4" id="neighbor-search-wrapper">
+               <input type="text" id="neighbor-input"
+                 class="w-full px-4 py-3 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700 transition-colors text-sm"
+                 placeholder="Cerca una nazione..." autocomplete="off">
+               <button id="btn-neighbor-guess"
+                 class="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded bg-zinc-100 text-zinc-900 text-sm font-medium hover:bg-white transition-colors disabled:opacity-40"
+                 disabled>
+                 Inserisci
+               </button>
+               <div id="neighbor-autocomplete" class="hidden absolute z-30 w-full mt-2 max-h-48 overflow-y-auto rounded-md bg-zinc-900 border border-zinc-800 shadow-xl shadow-black/50"></div>
+             </div>
+             
+             <div class="flex items-center justify-between text-xs text-zinc-500 mb-2">
+               <span>Confini trovati:</span>
+               <span id="neighbor-progress">0/0</span>
+             </div>
+             <div id="neighbor-guesses-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-2"></div>
+          </div>
+          
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ RESULT MODAL ============ -->
+  <div id="result-modal" class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-6">
+    <div class="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-lg p-8 shadow-2xl text-center">
+      <h2 id="result-title" class="text-2xl font-semibold mb-2 tracking-tight text-zinc-50"></h2>
+      <p id="result-subtitle" class="text-zinc-400 text-sm mb-8"></p>
+      
+      <div id="result-details" class="bg-zinc-900 border border-zinc-800 rounded-md p-6 mb-8 text-left space-y-4 text-sm"></div>
+      
+      <button id="btn-play-again"
+        class="w-full px-6 py-3 bg-zinc-100 text-zinc-900 rounded-md font-medium hover:bg-white transition-colors">
+        Inizia nuova partita
+      </button>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://d3js.org/topojson.v3.min.js"></script>
+  <script src="js/countries.js"></script>
+  <script src="js/world-topo.js"></script>
+  <script src="js/globe.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

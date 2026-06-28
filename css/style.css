@@ -1,0 +1,123 @@
+/* ===== GeoFusion Professional Minimalist Styles ===== */
+
+/* Base overrides */
+html {
+  background-color: #09090b; /* zinc-950 */
+}
+
+/* Globe Container */
+.globe-wrapper {
+  background-color: #09090b;
+}
+
+#globe-svg {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#globe-svg:active { cursor: grabbing; }
+
+/* Globe Colors - Professional Muted Palette */
+.globe-ocean {
+  fill: #18181b; /* zinc-900 */
+}
+.globe-land {
+  fill: #3f3f46; /* zinc-700 */
+  stroke: #18181b; /* zinc-900 */
+  stroke-width: 0.5;
+  transition: fill 0.3s ease;
+}
+.globe-land:hover {
+  fill: #52525b; /* zinc-600 */
+}
+.globe-graticule {
+  fill: none;
+  stroke: #27272a; /* zinc-800 */
+  stroke-width: 0.5;
+}
+.globe-border {
+  fill: none;
+  stroke: #09090b; /* zinc-950 */
+  stroke-width: 0.5;
+}
+
+/* Autocomplete items */
+.ac-item {
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background 0.1s;
+  border-bottom: 1px solid #18181b;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #f4f4f5;
+  font-size: 0.875rem;
+}
+.ac-item:last-child { border-bottom: none; }
+.ac-item:hover, .ac-item.active {
+  background: #27272a; /* zinc-800 */
+}
+.ac-item .ac-continent {
+  font-size: 0.75rem;
+  color: #71717a; /* zinc-500 */
+  margin-left: auto;
+}
+
+/* Guess table styles */
+.guess-row { transition: background-color 0.2s ease; }
+.guess-row td { padding: 12px 16px; }
+
+/* Direction and badges */
+.dir-arrow {
+  display: inline-block;
+  color: #a1a1aa; /* zinc-400 */
+}
+
+/* Minimal badges instead of bright colored circles */
+.badge-yes {
+  color: #10b981; /* emerald-500 */
+}
+.badge-no {
+  color: #52525b; /* zinc-600 */
+}
+
+/* Capital phase guess items */
+.capital-guess-item {
+  padding: 12px 16px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  border: 1px solid #27272a; /* zinc-800 */
+  background: #18181b; /* zinc-900 */
+}
+.capital-guess-correct {
+  border-color: #059669; /* emerald-600 */
+  color: #10b981; /* emerald-500 */
+}
+.capital-guess-wrong {
+  color: #a1a1aa; /* zinc-400 */
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+/* Remove animations */
+.animate-slide-in {
+  /* Removed dramatic slide-in for a simpler opacity fade if needed, or just instant */
+  animation: fade-in 0.2s ease-out forwards;
+}
+
+@keyframes fade-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Utility to override Haversine gradient to something more refined */
+/* Distance colors will be injected inline by game.js, but we should update game.js to use a refined scale */
